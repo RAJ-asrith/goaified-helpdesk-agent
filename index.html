@@ -49,20 +49,21 @@ function answer(question){
 const qEl=document.getElementById("q"),out=document.getElementById("out");
 function ask(){const a=answer(qEl.value);out.textContent=a;
  try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(a));}catch(e){}}
-let rec=null,listening=false,silenceTimer=null,mediaRec=null,chunks=[],recording=false;
+let rec=null,listening=false,silenceTimer=null,mediaRec=null,chunks=[],recording=false,fullTranscript="";
 function voice(){
  if(recording){mediaRec.stop();return;}
- if(listening){listening=false;try{rec.stop();}catch(e){}return;}
+ if(listening){listening=false;clearTimeout(silenceTimer);try{rec.stop();}catch(e){}if(qEl.value.trim())ask();return;}
  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!R){recordVoice();return;}
- rec=new R();rec.lang="en-IN";rec.continuous=true;rec.interimResults=true;listening=true;
+ rec=new R();rec.lang="en-IN";rec.continuous=true;rec.interimResults=true;listening=true;fullTranscript="";
  out.textContent="Listening... speak now. Tap Speak again to stop.";
- rec.onresult=e=>{let final="",interim="";
+ rec.onresult=e=>{let interim="";
   for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;
-   if(e.results[i].isFinal)final+=t;else interim+=t;}
-  qEl.value=(final||interim).trim();out.textContent="Listening: "+qEl.value;
+   if(e.results[i].isFinal)fullTranscript+=(fullTranscript?" ":"")+t.trim();else interim+=t;}
+  qEl.value=(fullTranscript+(interim?" "+interim:"")).trim();
+  out.textContent="Listening: "+qEl.value+"  (pause up to 4 sec is ok, tap Speak to finish now)";
   clearTimeout(silenceTimer);
-  if(final.trim())silenceTimer=setTimeout(()=>{if(listening){listening=false;try{rec.stop();}catch(e){}ask();}},1800);};
+  if(fullTranscript.trim())silenceTimer=setTimeout(()=>{if(listening){listening=false;try{rec.stop();}catch(e){}qEl.value=fullTranscript.trim();ask();}},4000);};
  rec.onerror=e=>{listening=false;
   if(e.error==="network"||e.error==="service-not-allowed"){
    out.textContent="This browser blocks speech service (Brave). Switching to record mode: tap Speak, talk, tap Speak again to stop.";
