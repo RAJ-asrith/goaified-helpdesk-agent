@@ -19,6 +19,7 @@ button.ghost{background:#e7e5e4;color:#1c1917}
 </div>
 <div class="chips" id="chips"></div>
 <div id="out">Try a question above, or tap an example.</div>
+<button id="listenBtn" class="ghost" onclick="listenAnswer()" disabled style="margin-top:10px;opacity:.5">🔊 Listen</button>
 <script>
 const POLICIES=[
 {name:"leave.md",body:"# Leave Policy\nEmployees receive 12 casual leave days per year. Interns receive 1 casual leave day per completed month. Leave requests should be raised at least 2 working days in advance, except for medical emergencies."},
@@ -47,8 +48,15 @@ function answer(question){
  if(!hit)return "I don't have that in the policy documents, so I won't guess. Please check with HR.";
  return redact(hit.body+"\n\nSource: policies/"+hit.name);}
 const qEl=document.getElementById("q"),out=document.getElementById("out");
-function ask(){const a=answer(qEl.value);out.textContent=a;
- try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(a));}catch(e){}}
+let lastAnswer="";
+function ask(){lastAnswer=answer(qEl.value);out.textContent=lastAnswer;
+ const b=document.getElementById("listenBtn");b.disabled=false;b.style.opacity=1;b.textContent="🔊 Listen";}
+function listenAnswer(){if(!lastAnswer)return;
+ const b=document.getElementById("listenBtn");
+ if(speechSynthesis.speaking){speechSynthesis.cancel();b.textContent="🔊 Listen";return;}
+ const u=new SpeechSynthesisUtterance(lastAnswer);u.lang="en-IN";
+ u.onend=()=>b.textContent="🔊 Listen";u.onerror=()=>b.textContent="🔊 Listen";
+ b.textContent="⏹ Stop";speechSynthesis.speak(u);}
 let rec=null,listening=false,silenceTimer=null,mediaRec=null,chunks=[],recording=false,fullTranscript="";
 function voice(){
  if(recording){mediaRec.stop();return;}
